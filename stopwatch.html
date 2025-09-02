@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stopwatch </title>
+<style>
+    @import url('watch.JPG');
+
+    body {
+        
+        margin: 0;
+        font-family: 'Orbitron', sans-serif;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background: url('watch.JPG') no-repeat center center/cover;
+        color: #220e1d;
+    }
+
+    #time {
+        font-size: 3rem;
+        color: oklch(21.675% 0.02734 178.94);
+        text-shadow: 0 0 20px rgba(0,255,204,0.8), 0 0 40px rgba(0,255,204,0.6);
+        margin-bottom: 30px;
+    }
+
+    .colon {
+        animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+        50% { opacity: 0; }
+    }
+
+    .buttons {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    button {
+        background: rgba(0, 0, 0, 0.6);
+        color: #fff;
+        border: 2px solid #fff;
+        padding: 12px 20px;
+        font-size: 1rem;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: 0.3s;
+        backdrop-filter: blur(8px);
+    }
+
+    button:hover {
+        transform: scale(1.1);
+        background: rgba(255,255,255,0.2);
+    }
+
+    .start-stop { border-color: #00ffcc; }
+    .reset { border-color: #ffc107; }
+    .lap { border-color: #007bff; }
+
+    .icon {
+        width: 18px;
+        height: 18px;
+    }
+
+    .laps-container {
+        width: 80%;
+        max-width: 400px;
+        text-align: left;
+        margin-top: 20px;
+        background: rgba(0,0,0,0.6);
+        padding: 10px;
+        border-radius: 10px;
+        backdrop-filter: blur(6px);
+        max-height: 200px;
+        overflow-y: auto;
+    }
+
+    .laps-title {
+        font-size: 1.2rem;
+        margin-bottom: 8px;
+        color: #00ffcc;
+        text-align: center;
+    }
+
+    .laps p {
+        margin: 5px 0;
+        font-weight: bold;
+        background: rgba(255,255,255,0.1);
+        padding: 6px 10px;
+        border-radius: 6px;
+    }
+
+    .clear-btn {
+        background: #ff4444;
+        color: #fff;
+        margin-top: 8px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: none;
+        font-size: 0.9rem;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .clear-btn:hover {
+        background: #ff2222;
+    }
+</style>
+</head>
+<body>
+    <h1><b>STOPWATCH</b></h1>
+
+<div id="time">
+    <span id="hh">00</span><span class="colon">:</span><span id="mm">00</span><span class="colon">:</span><span id="ss">00</span>
+</div>
+
+<div class="buttons">
+    <button class="start-stop" onclick="toggleStartStop()" id="startStopBtn">
+        <img class="icon" src="https://img.icons8.com/ios-filled/50/ffffff/play.png" alt="Start">
+        Start
+    </button>
+    <button class="reset" onclick="reset()">
+        <img class="icon" src="https://img.icons8.com/ios-filled/50/ffffff/restart.png" alt="Reset">
+        Reset
+    </button>
+    <button class="lap" onclick="lap()">
+        <img class="icon" src="https://img.icons8.com/ios-filled/50/ffffff/stopwatch.png" alt="Lap">
+        Lap
+    </button>
+</div>
+
+<div class="laps-container">
+    <div class="laps-title">Lap History</div>
+    <div class="laps" id="laps"></div>
+    <button class="clear-btn" onclick="clearLaps()">Clear Laps</button>
+</div>
+
+<script>
+    let hours = 0, minutes = 0, seconds = 0;
+    let timer = null;
+    let running = false;
+    let lapCount = 1;
+    const speed = 500; // Faster than normal
+
+    const hh = document.getElementById('hh');
+    const mm = document.getElementById('mm');
+    const ss = document.getElementById('ss');
+    const lapsDiv = document.getElementById('laps');
+    const startStopBtn = document.getElementById('startStopBtn');
+
+    window.onload = function() {
+        const savedLaps = JSON.parse(localStorage.getItem('laps')) || [];
+        savedLaps.forEach(lap => addLapToUI(lap));
+        lapCount = savedLaps.length + 1;
+    }
+
+    function updateTime() {
+        seconds++;
+        if (seconds === 60) {
+            seconds = 0;
+            minutes++;
+        }
+        if (minutes === 60) {
+            minutes = 0;
+            hours++;
+        }
+        hh.textContent = (hours < 10 ? '0' : '') + hours;
+        mm.textContent = (minutes < 10 ? '0' : '') + minutes;
+        ss.textContent = (seconds < 10 ? '0' : '') + seconds;
+    }
+
+    function toggleStartStop() {
+        if (!running) {
+            timer = setInterval(updateTime, speed);
+            running = true;
+            startStopBtn.innerHTML = '<img class="icon" src="https://img.icons8.com/ios-filled/50/ffffff/pause.png" alt="Pause"> Pause';
+        } else {
+            clearInterval(timer);
+            running = false;
+            startStopBtn.innerHTML = '<img class="icon" src="https://img.icons8.com/ios-filled/50/ffffff/play.png" alt="Start"> Start';
+        }
+    }
+
+    function reset() {
+        clearInterval(timer);
+        running = false;
+        hours = 0;
+        minutes = 0;
+        seconds = 0;
+        lapCount = 1;
+        hh.textContent = "00";
+        mm.textContent = "00";
+        ss.textContent = "00";
+        lapsDiv.innerHTML = "";
+        localStorage.removeItem('laps');
+        startStopBtn.innerHTML = '<img class="icon" src="https://img.icons8.com/ios-filled/50/ffffff/play.png" alt="Start"> Start';
+    }
+
+    function lap() {
+        if (running) {
+            const lapTime = `${lapCount}. ${hh.textContent}:${mm.textContent}:${ss.textContent}`;
+            addLapToUI(lapTime);
+            saveLap(lapTime);
+            lapCount++;
+        }
+    }
+
+    function addLapToUI(lapTime) {
+        const p = document.createElement("p");
+        p.textContent = lapTime;
+        lapsDiv.appendChild(p);
+        lapsDiv.scrollTop = lapsDiv.scrollHeight;
+    }
+
+    function saveLap(lapTime) {
+        let laps = JSON.parse(localStorage.getItem('laps')) || [];
+        laps.push(lapTime);
+        localStorage.setItem('laps', JSON.stringify(laps));
+    }
+
+    function clearLaps() {
+        lapsDiv.innerHTML = "";
+        localStorage.removeItem('laps');
+        lapCount = 1;
+    }
+</script>
+</body>
+</html>
